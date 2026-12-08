@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FaWifi } from 'react-icons/fa';
 import { MdWifiOff } from 'react-icons/md';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
@@ -7,23 +7,24 @@ import '../../styles/Pwa.css';
 export default function OfflineBanner() {
   const online = useOnlineStatus();
   const [recovered, setRecovered] = useState(false);
-  const wasOffline = useRef(!navigator.onLine);
+  const [lastOnline, setLastOnline] = useState(online);
+
+  // Al cambiar el estado de la red se ajusta el aviso durante el render (sin setState dentro de un efecto):
+  // al volver internet aparece "Conexión restablecida" unos segundos, al perderlo se quita.
+  if (online !== lastOnline) {
+    setLastOnline(online);
+    setRecovered(online);
+  }
 
   useEffect(() => {
     document.body.classList.toggle('is-offline', !online);
-    if (!online) {
-      wasOffline.current = true;
-      setRecovered(false);
-      return undefined;
-    }
-    if (wasOffline.current) {
-      wasOffline.current = false;
-      setRecovered(true);
-      const t = setTimeout(() => setRecovered(false), 3500);
-      return () => clearTimeout(t);
-    }
-    return undefined;
   }, [online]);
+
+  useEffect(() => {
+    if (!recovered) return undefined;
+    const t = setTimeout(() => setRecovered(false), 3500);
+    return () => clearTimeout(t);
+  }, [recovered]);
 
   if (online && !recovered) return null;
 

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { FaSearch, FaEye, FaPlus, FaSpinner, FaTimes } from 'react-icons/fa';
+import { calcularSla } from '../utils/sla';
 import '../styles/TicketList.css';
 
 const PRIORITY_COLORS = {
   alta: 'badge-red',
   media: 'badge-orange',
   baja: 'badge-blue',
+  critica: 'badge-red',
 };
 
 const STATUS_COLORS = {
@@ -19,16 +21,21 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState('todos');
   const [filterPrioridad, setFilterPrioridad] = useState('todas');
+  const [filterEtiqueta, setFilterEtiqueta] = useState('todas');
+
+  const etiquetasDisponibles = [...new Set(tickets.flatMap((t) => t.etiquetas || []))].sort();
 
   const canAssign = Array.isArray(authUser?.permisos) && authUser.permisos.some(p => Number(p) === 4);
 
   const filtered = tickets.filter((t) => {
     const matchSearch =
       t.titulo?.toLowerCase().includes(search.toLowerCase()) ||
-      t.descripcion?.toLowerCase().includes(search.toLowerCase());
+      t.descripcion?.toLowerCase().includes(search.toLowerCase()) ||
+      (t.etiquetas || []).some((e) => e.includes(search.toLowerCase()));
     const matchEstado = filterEstado === 'todos' || t.estado === filterEstado;
     const matchPrioridad = filterPrioridad === 'todas' || t.prioridad === filterPrioridad;
-    return matchSearch && matchEstado && matchPrioridad;
+    const matchEtiqueta = filterEtiqueta === 'todas' || (t.etiquetas || []).includes(filterEtiqueta);
+    return matchSearch && matchEstado && matchPrioridad && matchEtiqueta;
   });
 
   return (
@@ -54,8 +61,9 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
           </div>
           <div className="filter-buttons">
             <div className="filter-group">
-              <label className="filter-label">Estado</label>
+              <label className="filter-label" htmlFor="filtro-estado-lista">Estado</label>
               <select
+                id="filtro-estado-lista"
                 className="filter-select"
                 value={filterEstado}
                 onChange={(e) => setFilterEstado(e.target.value)}
@@ -68,8 +76,9 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
               </select>
             </div>
             <div className="filter-group">
-              <label className="filter-label">Prioridad</label>
+              <label className="filter-label" htmlFor="filtro-prioridad-lista">Prioridad</label>
               <select
+                id="filtro-prioridad-lista"
                 className="filter-select"
                 value={filterPrioridad}
                 onChange={(e) => setFilterPrioridad(e.target.value)}
@@ -81,15 +90,30 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
                 <option value="critica">Crítica</option>
               </select>
             </div>
+            {etiquetasDisponibles.length > 0 && (
+              <div className="filter-group">
+                <label className="filter-label" htmlFor="filtro-etiqueta-lista">Etiqueta</label>
+                <select
+                  id="filtro-etiqueta-lista"
+                  className="filter-select"
+                  value={filterEtiqueta}
+                  onChange={(e) => setFilterEtiqueta(e.target.value)}
+                >
+                  <option value="todas">Todas</option>
+                  {etiquetasDisponibles.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+            )}
           </div>
 
-          {(search || filterEstado !== 'todos' || filterPrioridad !== 'todas') && (
+          {(search || filterEstado !== 'todos' || filterPrioridad !== 'todas' || filterEtiqueta !== 'todas') && (
             <button 
               className="btn-secondary"
               onClick={() => {
                 setSearch('');
                 setFilterEstado('todos');
                 setFilterPrioridad('todas');
+                setFilterEtiqueta('todas');
               }}
               title="Limpiar todos los filtros"
             >
@@ -113,13 +137,14 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
         </div>
       ) : (
         <div className="table-wrapper">
-          <table className="ticket-table">
+          <table className="ticket-table ticket-table--cards">
             <thead>
               <tr>
                 <th>ID</th>
                 <th>TÍTULO</th>
                 <th>PRIORIDAD</th>
                 <th>ESTADO</th>
+                <th>SLA</th>
                 <th>ASIGNADO A</th>
                 <th>FECHA</th>
                 <th>ACCIONES</th>
@@ -127,26 +152,42 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan="7" className="empty-state">No se encontraron tickets</td></tr>
+                <tr><td colSpan="8" className="empty-state">No se encontraron tickets</td></tr>
               ) : (
                 filtered.map((ticket, index) => (
                   <tr key={ticket._id || index}>
-                    <td className="ticket-id">#{ticket.id}</td>
-                    <td className="ticket-title">{ticket.titulo}</td>
-                    <td>
+                    <td className="ticket-id" data-label="ID">#{ticket.id}</td>
+                    <td className="ticket-title" data-label="Título">
+                      {ticket.titulo}
+                      {ticket.etiquetas?.length > 0 && (
+                        <div className="tag-list">
+                          {ticket.etiquetas.map((t) => (
+                            <button key={t} type="button" className="tag-chip" onClick={() => setFilterEtiqueta(t)} title="Filtrar por esta etiqueta">{t}</button>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                    <td data-label="Prioridad">
                       <span className={`badge ${PRIORITY_COLORS[ticket.prioridad] || 'badge-gray'}`}>
                         {ticket.prioridad}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <span className={`badge ${STATUS_COLORS[ticket.estado] || 'badge-gray'}`}>
                         {ticket.estado}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="SLA">
+                      {(() => {
+                        const sla = calcularSla(ticket);
+                        return <span className={`sla-badge sla-${sla.nivel}`}>{sla.texto}</span>;
+                      })()}
+                    </td>
+                    <td data-label="Asignado a">
                       {canAssign ? (
                         <select
                           className="assign-select"
+                          aria-label={`Asignar el ticket ${ticket.id}`}
                           value={ticket.asignado_a_id ?? ''}
                           onChange={(e) => onAssign && onAssign(ticket.id, e.target.value ? Number(e.target.value) : null)}
                         >
@@ -164,8 +205,8 @@ export default function TicketList({ tickets = [], loading, onRefresh, onView, o
                           : 'Sin asignar'
                       )}
                     </td>
-                    <td>{ticket.fecha_creacion ? new Date(ticket.fecha_creacion).toLocaleDateString() : '-'}</td>
-                    <td>
+                    <td data-label="Fecha">{ticket.fecha_creacion ? new Date(ticket.fecha_creacion).toLocaleDateString() : '-'}</td>
+                    <td data-label="Acciones">
                       <div className="admin-actions">
                         <button className="backup-btn restore" title="Ver" onClick={() => onView && onView(ticket)}>
                           <FaEye />

@@ -11,6 +11,8 @@ import {
   FaBars,
   FaCog,
   FaBrain,
+  FaDownload,
+  FaBook,
 } from 'react-icons/fa';
 import { useAuth } from '../../hooks/useAuth';
 import { usePermission } from '../../hooks/usePermission';
@@ -61,6 +63,8 @@ function Navbar() {
     { path: '/analiticas', label: 'Analítica Avanzada', icon: FaBrain, requiredPermission: 'ver_reportes' },
     { path: '/admin', label: 'Administración de Datos', icon: FaCog, requiredPermission: 'acceso_admin' },
     { path: '/administracion', label: 'Administración BD', icon: FaDatabase, requiredPermission: 'acceso_admin_datos' },
+    { path: '/ayuda', label: 'Ayuda', icon: FaBook, requiredPermission: null },
+    { path: '/descargas', label: 'Descargas', icon: FaDownload, requiredPermission: null },
   ];
 
   // Filtrar items según permisos
@@ -99,6 +103,8 @@ function Navbar() {
             <button
               className={`menu-item ${isActive(item.path) ? 'active' : ''}`}
               onClick={() => navigate(item.path)}
+              aria-label={item.label}
+              title={item.label}
             >
               <span className="menu-icon"><item.icon /></span>
               <span className="menu-label">{item.label}</span>

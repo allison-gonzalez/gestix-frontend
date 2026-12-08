@@ -1,10 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   FaKey, FaUser, FaEnvelope, FaPhone,
   FaEye, FaEyeSlash, FaCheck, FaTimes,
-  FaEdit, FaSave, FaBan, FaLock,
+  FaEdit, FaSave, FaBan, FaLock, FaBell,
 } from 'react-icons/fa';
 import { useProfile } from '../hooks/useProfile';
+import {
+  avisosSoportados, avisosActivados, activarAvisos, desactivarAvisos, permisoAvisos,
+} from '../utils/avisosSistema';
 import '../styles/Profile.css';
 
 const getInitials = (name = '') =>
@@ -17,21 +20,37 @@ const Profile = () => {
     updating, profileError, profileSuccess, updateProfileData,
   } = useProfile();
 
-  console.log('Profile.jsx - user:', user);
-  console.log('Profile.jsx - must_change_password:', user?.must_change_password);
-
   /* ── Password state ─────────────────────────── */
   const [passwordData, setPasswordData] = useState({ current: '', new: '', confirm: '' });
   const [showPasswords, setShowPasswords] = useState({ current: false, new: false, confirm: false });
   const [localError, setLocalError] = useState('');
 
+  /* ── Avisos del sistema ──────────────────────── */
+  const [avisos, setAvisos] = useState(avisosActivados());
+  const [avisoMsg, setAvisoMsg] = useState('');
+  const alternarAvisos = async () => {
+    if (avisos) {
+      desactivarAvisos();
+      setAvisos(false);
+      setAvisoMsg('Avisos del sistema desactivados.');
+      return;
+    }
+    const permiso = await activarAvisos();
+    setAvisos(permiso === 'granted');
+    setAvisoMsg(permiso === 'granted'
+      ? 'Listo. Te avisaremos cuando llegue una notificación con Gestix en segundo plano.'
+      : 'El navegador no dio permiso. Puedes cambiarlo en la configuración del sitio.');
+  };
+
   /* ── Edit profile state ──────────────────────── */
   const [editMode, setEditMode] = useState(false);
   const [editData, setEditData] = useState({ nombre: '', correo: '', telefono: '' });
 
-  useEffect(() => {
-    if (user) setEditData({ nombre: user.nombre || '', correo: user.correo || '', telefono: user.telefono || '' });
-  }, [user]);
+  // Al pulsar "Editar información" se cargan los datos actuales del usuario en el formulario
+  const handleEditStart = () => {
+    setEditData({ nombre: user?.nombre || '', correo: user?.correo || '', telefono: user?.telefono || '' });
+    setEditMode(true);
+  };
 
   /* ── Password rules ──────────────────────────── */
   const rules = {
@@ -125,7 +144,7 @@ const Profile = () => {
             </div>
 
             {!editMode ? (
-              <button className="btn-save-password" onClick={() => setEditMode(true)}>
+              <button className="btn-save-password" onClick={handleEditStart}>
                 <FaEdit /> Editar información
               </button>
             ) : (
@@ -139,6 +158,29 @@ const Profile = () => {
               </div>
             )}
           </div>
+
+          {/* ── Avisos del sistema ── */}
+          {avisosSoportados() && (
+            <div className="profile-card">
+              <div className="profile-card-header">
+                <div className="profile-card-title">
+                  <span className="pct-icon pct-icon--key"><FaBell /></span>
+                  <h2>Avisos del sistema</h2>
+                </div>
+              </div>
+              <p className="info-label">
+                Recibe un aviso del dispositivo cuando llegue una notificación de tus tickets y
+                Gestix esté abierto en segundo plano. Con la aplicación cerrada no se envían avisos.
+              </p>
+              {avisoMsg && <div className="profile-success" role="status">{avisoMsg}</div>}
+              {permisoAvisos() === 'denied' && !avisos && (
+                <div className="profile-error">Bloqueaste los avisos en este navegador. Permítelos en la configuración del sitio.</div>
+              )}
+              <button className="btn-save-password" onClick={alternarAvisos} aria-pressed={avisos}>
+                <FaBell /> {avisos ? 'Desactivar avisos' : 'Activar avisos'}
+              </button>
+            </div>
+          )}
 
           {/* ── Seguridad ── */}
           <div className="profile-card">

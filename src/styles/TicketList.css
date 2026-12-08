@@ -318,3 +318,50 @@
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
 }
+
+/* En pantallas pequeñas la tabla de tickets se muestra como tarjetas, sin scroll horizontal */
+@media (max-width: 640px) {
+  .ticket-table--cards,
+  .ticket-table--cards tbody,
+  .ticket-table--cards tr,
+  .ticket-table--cards td { display: block; width: 100%; }
+  .ticket-table--cards thead { display: none; }
+  .ticket-table--cards tbody tr {
+    border: 1px solid #e0e6ee;
+    border-radius: 10px;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: #fff;
+  }
+  .ticket-table--cards tbody tr:nth-child(even) { background: #fff; }
+  .ticket-table--cards td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border: none;
+    text-align: right;
+  }
+  .ticket-table--cards td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #6b7280;
+    text-align: left;
+    flex-shrink: 0;
+  }
+  .ticket-table--cards td.empty-state { display: block; text-align: center; }
+  .ticket-table--cards .assign-select { max-width: 60%; }
+}
+
+/* SLA: tiempo restante para resolver según la prioridad */
+.sla-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; white-space: nowrap; }
+.sla-ok { background: #e8f5e9; color: #1b7f3b; }
+.sla-por-vencer { background: #fff4e0; color: #9a5b00; }
+.sla-vencido { background: #fde8e8; color: #b42318; }
+.sla-cumplido { background: #e8f5e9; color: #1b7f3b; }
+.sla-fuera { background: #fde8e8; color: #b42318; }
+.sla-sin-dato { background: #f0f2f5; color: #6b7280; }

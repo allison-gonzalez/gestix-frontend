@@ -1,8 +1,8 @@
-﻿// Service worker de Gestix: deja abrir la interfaz sin internet después de una primera visita.
+// Service worker de Gestix: deja abrir la interfaz sin internet después de una primera visita.
 // Solo guarda archivos propios de la app. Las llamadas a la API van siempre a la red.
 
 // Nombre de la caché. Al cambiarlo en una versión nueva, la anterior se borra en "activate".
-const CACHE = 'gestix-shell-v7';
+const CACHE = 'gestix-shell-v10';
 
 // App Shell mínimo: HTML principal, manifiesto y logotipo (íconos).
 const BASE = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
@@ -20,6 +20,9 @@ self.addEventListener('install', (event) => {
       const html = await res.text();
       const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
       await cache.addAll(assets);
+      // también las pantallas con carga diferida, según la lista que genera el build
+      const lista = await (await fetch('/asset-manifest.json', { cache: 'no-store' })).json();
+      await cache.addAll(lista);
     } catch (err) {
       // sin red durante la instalación: se completa en las siguientes visitas
     }
@@ -48,6 +51,23 @@ self.addEventListener('sync', (event) => {
   }
 });
 
+// NOTIFICATIONCLICK: al tocar un aviso del sistema se enfoca Gestix (o se abre) en el ticket indicado.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = (event.notification.data && event.notification.data.url) || '/home';
+  event.waitUntil((async () => {
+    const paginas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const pagina of paginas) {
+      if ('focus' in pagina) {
+        await pagina.focus();
+        if ('navigate' in pagina) { try { await pagina.navigate(destino); } catch (e) { /* ignorar */ } }
+        return;
+      }
+    }
+    await self.clients.openWindow(destino);
+  })());
+});
+
 // FETCH: intercepta las peticiones y aplica una estrategia según su tipo.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -55,6 +75,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API, sockets y otros sitios: siempre red
+
+  // Archivos grandes para descargar (apps y videojuego): nunca se guardan en la caché.
+  if (url.pathname.startsWith('/descargas/')) return;
 
   // Network First: al navegar, primero la red. Sin internet se entrega la app guardada (SPA).
   if (req.mode === 'navigate') {

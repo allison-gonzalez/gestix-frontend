@@ -8,6 +8,15 @@ export const ticketService = {
   create: (data) => api.post('/tickets', data),
   update: (id, data) => api.put(`/tickets/${id}`, data),
   delete: (id) => api.delete(`/tickets/${id}`),
+  rate: (id, calificacion, comentario) => api.post(`/tickets/${id}/satisfaccion`, { calificacion, comentario }),
+};
+
+// Base de conocimiento
+export const articuloService = {
+  getAll: () => api.get('/articulos'),
+  create: (data) => api.post('/articulos', data),
+  update: (id, data) => api.put(`/articulos/${id}`, data),
+  delete: (id) => api.delete(`/articulos/${id}`),
 };
 
 // Usuarios

@@ -78,7 +78,7 @@
 .subtitle {
   font-size: 12px;
   letter-spacing: 2px;
-  color: #999;
+  color: #666;
   margin: 0;
   animation: fadeIn 0.6s ease-out 0.2s both;
 }
@@ -307,12 +307,12 @@
 
 .login-footer p {
   font-size: 13px;
-  color: #999;
+  color: #666;
   margin: 0;
 }
 
 .recovery-link {
-  color: #00d4ff;
+  color: #007a99;
   text-decoration: none;
   font-weight: 600;
   transition: all 0.2s ease;
@@ -659,3 +659,23 @@
   line-height: 1.5;
 }
 
+
+/* Aviso de sesión vencida */
+.session-expired-message {
+  background-color: #fff8e1;
+  color: #8a5a00;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  border-left: 4px solid #f5a623;
+}
+
+/* Registro */
+.register-wrapper { justify-content: center; }
+.register-wrapper .login-left { width: 100%; max-width: 520px; flex: 1 1 520px; }
+.field-error { color: #c33; font-size: 12px; }
+.password-rules { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.password-rules li { display: flex; align-items: center; gap: 6px; }
+.password-rules .rule-ok { color: #1b7f3b; }
+.password-rules .rule-pending { color: #6b7280; }
+.register-note { font-size: 12px; color: #6b7280; margin: 4px 0 0; text-align: center; }

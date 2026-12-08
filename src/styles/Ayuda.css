@@ -1,0 +1,16 @@
+.ayuda-page { max-width: 860px; }
+.ayuda-intro { color: #4b5563; margin: 0 0 12px; }
+.ayuda-toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.ayuda-toolbar .search-box { flex: 1 1 260px; }
+.ayuda-error { background: #fff4e0; color: #9a5b00; border-left: 4px solid #f5a623; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 0.88rem; }
+.ayuda-vacio { color: #6b7280; }
+.ayuda-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ayuda-item { background: #fff; border: 1px solid #e0e6ee; border-radius: 10px; overflow: hidden; }
+.ayuda-titulo { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: none; padding: 12px 14px; text-align: left; font-size: 0.95rem; font-weight: 600; color: #1B3A5C; cursor: pointer; }
+.ayuda-titulo:hover { background: #f8fafc; }
+.ayuda-cuerpo { padding: 0 14px 14px; color: #374151; }
+.ayuda-cuerpo p { white-space: pre-wrap; margin: 0 0 10px; line-height: 1.55; }
+.ayuda-acciones, .ayuda-form-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.ayuda-form { background: #fff; border: 1px solid #e0e6ee; border-radius: 10px; padding: 14px; display: grid; gap: 6px; margin-bottom: 14px; }
+.ayuda-form h2 { margin: 0 0 4px; font-size: 1.05rem; color: #1B3A5C; }
+.ayuda-form input, .ayuda-form textarea { border: 1.5px solid #e0e6ee; border-radius: 8px; padding: 8px; font: inherit; }

@@ -290,8 +290,9 @@ export default function Home() {
       <div className="page-content">
         <div className="filters-panel">
           <div className="filter-group">
-            <label>Rango de Fechas</label>
+            <label htmlFor="filtro-rango">Rango de Fechas</label>
             <select 
+              id="filtro-rango"
               value={filtros.rango}
               onChange={(e) => setFiltros({...filtros, rango: e.target.value})}
             >
@@ -303,8 +304,9 @@ export default function Home() {
           </div>
 
           <div className="filter-group">
-            <label>Prioridad</label>
+            <label htmlFor="filtro-prioridad">Prioridad</label>
             <select 
+              id="filtro-prioridad"
               value={filtros.prioridad}
               onChange={(e) => setFiltros({...filtros, prioridad: e.target.value})}
             >
@@ -317,8 +319,9 @@ export default function Home() {
           </div>
 
           <div className="filter-group">
-            <label>Estado</label>
+            <label htmlFor="filtro-estado">Estado</label>
             <select 
+              id="filtro-estado"
               value={filtros.estado}
               onChange={(e) => setFiltros({...filtros, estado: e.target.value})}
             >
@@ -338,7 +341,7 @@ export default function Home() {
           <div className="stat-card" style={ACCENTS.navy}>
             <div className="stat-icon stat-icon-navy"><FaTicketAlt /></div>
             <div className="stat-content">
-              <h3>TOTAL DE TICKETS</h3>
+              <h2>TOTAL DE TICKETS</h2>
               <p className="stat-number">{loading ? '-' : stats.totalTickets}</p>
               <span className="stat-change">{loading ? '-' : getChangeText(stats.cambioTotalMes)}</span>
             </div>
@@ -346,7 +349,7 @@ export default function Home() {
           <div className="stat-card" style={ACCENTS.cyan}>
             <div className="stat-icon stat-icon-cyan"><FaClock /></div>
             <div className="stat-content">
-              <h3>TICKETS ABIERTOS</h3>
+              <h2>TICKETS ABIERTOS</h2>
               <p className="stat-number">{loading ? '-' : stats.ticketsAbiertos}</p>
               <span className="stat-change">{loading ? '-' : `↑ ${stats.ticketsHoy} nuevos hoy`}</span>
             </div>
@@ -354,7 +357,7 @@ export default function Home() {
           <div className="stat-card" style={ACCENTS.orange}>
             <div className="stat-icon stat-icon-orange"><FaExclamationCircle /></div>
             <div className="stat-content">
-              <h3>TICKETS PENDIENTES</h3>
+              <h2>TICKETS PENDIENTES</h2>
               <p className="stat-number">{loading ? '-' : stats.ticketsPendientes}</p>
               <span className="stat-change">{loading ? '-' : getChangeText(stats.cambioTotalMes)}</span>
             </div>
@@ -362,7 +365,7 @@ export default function Home() {
           <div className="stat-card" style={ACCENTS.green}>
             <div className="stat-icon stat-icon-green"><FaCheckCircle /></div>
             <div className="stat-content">
-              <h3>TICKETS RESUELTOS</h3>
+              <h2>TICKETS RESUELTOS</h2>
               <p className="stat-number">{loading ? '-' : stats.ticketsResueltos}</p>
               <span className="stat-change">{loading ? '-' : getChangeText(stats.cambioResoltosMes)}</span>
             </div>
@@ -370,7 +373,7 @@ export default function Home() {
           <div className="stat-card" style={ACCENTS.purple}>
             <div className="stat-icon stat-icon-purple"><FaLightbulb /></div>
             <div className="stat-content">
-              <h3>TICKETS CERRADOS</h3>
+              <h2>TICKETS CERRADOS</h2>
               <p className="stat-number">{loading ? '-' : stats.ticketsCerrados}</p>
               <span className="stat-change">↑ 8% vs mes anterior</span>
             </div>
@@ -378,7 +381,7 @@ export default function Home() {
           <div className="stat-card" style={ACCENTS.yellow}>
             <div className="stat-icon stat-icon-yellow"><FaLightbulb /></div>
             <div className="stat-content">
-              <h3>TIEMPO PROMEDIO</h3>
+              <h2>TIEMPO PROMEDIO</h2>
               <p className="stat-number">{loading ? '-' : `${stats.tiempoPromedio} ${stats.tiempoPromedio === 1 ? 'día' : 'días'}`}</p>
               <span className="stat-change">{loading ? '-' : getChangeTextTiempo(stats.cambioTiempoPromedio)}</span>
             </div>

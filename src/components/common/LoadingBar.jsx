@@ -6,20 +6,28 @@ export default function LoadingBar() {
   const isLoading = useLoading();
   const [visible, setVisible] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [lastLoading, setLastLoading] = useState(isLoading);
 
-  useEffect(() => {
+  // Cuando empieza o termina la carga se ajusta la barra durante el render (sin setState dentro de un efecto)
+  if (isLoading !== lastLoading) {
+    setLastLoading(isLoading);
     if (isLoading) {
       setLeaving(false);
       setVisible(true);
     } else if (visible) {
       setLeaving(true);
-      const t = setTimeout(() => {
-        setVisible(false);
-        setLeaving(false);
-      }, 400);
-      return () => clearTimeout(t);
     }
-  }, [isLoading]);
+  }
+
+  // Tras la animación de salida se oculta la barra
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const t = setTimeout(() => {
+      setVisible(false);
+      setLeaving(false);
+    }, 400);
+    return () => clearTimeout(t);
+  }, [leaving]);
 
   if (!visible) return null;
 

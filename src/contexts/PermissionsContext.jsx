@@ -12,32 +12,33 @@ const toMap = (permisos) => {
 const PermissionsContext = createContext({ permissionsMap: {}, isLoading: true });
 
 export function PermissionsProvider({ children }) {
-  const { isAuthenticated } = useAuth();
-  const [permissionsMap, setPermissionsMap] = useState({});
-  const [isLoading, setIsLoading] = useState(true);
+  const { isAuthenticated, user } = useAuth();
+  const claveSesion = isAuthenticated ? String(user?.id ?? 'sesion') : null;
+  // Se guarda para qué sesión se cargaron los permisos: así no hace falta un "cargando" aparte
+  const [cargado, setCargado] = useState({ clave: null, map: {} });
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      setPermissionsMap({});
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
+    if (!claveSesion) return undefined;
+    let vigente = true;
     permisoService
       .getAll()
       .then((res) => {
         const permisos = res.data?.data || [];
         cacheSet('permisos', permisos);
-        setPermissionsMap(toMap(permisos));
+        if (vigente) setCargado({ clave: claveSesion, map: toMap(permisos) });
       })
       // sin internet se usa la última lista guardada, para no perder el acceso a las pantallas
-      .catch(() => setPermissionsMap(toMap(cacheGet('permisos') || [])))
-      .finally(() => setIsLoading(false));
-  }, [isAuthenticated]);
+      .catch(() => {
+        if (vigente) setCargado({ clave: claveSesion, map: toMap(cacheGet('permisos') || []) });
+      });
+    return () => { vigente = false; };
+  }, [claveSesion]);
+
+  const listo = !claveSesion || cargado.clave === claveSesion;
+  const permissionsMap = claveSesion && listo ? cargado.map : {};
 
   return (
-    <PermissionsContext.Provider value={{ permissionsMap, isLoading }}>
+    <PermissionsContext.Provider value={{ permissionsMap, isLoading: !listo }}>
       {children}
     </PermissionsContext.Provider>
   );

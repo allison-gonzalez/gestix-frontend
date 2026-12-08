@@ -2,6 +2,9 @@
  * Validaciones para el login
  */
 
+// Detecta emojis y otros pictogramas (la expresión anterior tenía un rango mal escrito y no compilaba)
+const EMOJI_REGEX = /\p{Extended_Pictographic}/u;
+
 /**
  * Valida que el email sea válido
  * @param {string} email - Email a validar
@@ -29,9 +32,7 @@ export const validatePassword = (password) => {
     errors.push('La contraseña debe contener al menos un carácter especial (!@#$%^&*)');
   }
 
-  const emojiRegex =
-    /(\u00d83d[\ude00-\ude4f])|(\u00d83c[\udf00-\uifff])|(\u00d83d[\ude80-\udeff])|(\u00d83e[\udd00-\uddff])/g;
-  if (emojiRegex.test(password)) {
+  if (EMOJI_REGEX.test(password)) {
     errors.push('La contraseña no puede contener emojis');
   }
 
@@ -61,9 +62,7 @@ export const getPasswordRequirements = (password) => {
     minLength: password.length >= 8,
     hasNumber: /\d/.test(password),
     hasSpecial: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password),
-    noEmoji: !/(\u00d83d[\ude00-\ude4f])|(\u00d83c[\udf00-\uifff])|(\u00d83d[\ude80-\udeff])|(\u00d83e[\udd00-\uddff])/g.test(
-      password
-    ),
+    noEmoji: !EMOJI_REGEX.test(password),
   };
 };
 

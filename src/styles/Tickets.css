@@ -742,3 +742,31 @@
   .modal-right-panel { flex: none; overflow: visible; }
   .ticket-view, .update-form { grid-template-columns: 1fr; }
 }
+
+/* Historial del ticket */
+.ticket-historial { list-style: none; margin: 4px 0 0; padding: 0 0 0 14px; border-left: 2px solid #e0e6ee; display: grid; gap: 10px; }
+.ticket-historial li { display: flex; flex-direction: column; gap: 2px; }
+.ticket-historial .historial-detalle { font-size: 0.88rem; color: #1B3A5C; }
+.ticket-historial small { color: #6b7280; font-size: 0.75rem; }
+
+/* Respuestas rápidas */
+.quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.quick-reply-btn { border: 1px solid #cfd8e3; background: #f8fafc; color: #1B3A5C; border-radius: 999px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer; }
+.quick-reply-btn:hover { background: #eaf6f8; border-color: #2DC4D4; }
+
+/* Etiquetas */
+.tag-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tag-chip { background: #eaf6f8; color: #14707d; border: none; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 600; }
+button.tag-chip { cursor: pointer; }
+button.tag-chip:hover { background: #d3eef2; }
+
+/* Calificación (satisfacción) */
+.csat { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.csat-pick { display: flex; gap: 2px; }
+.csat-star { background: none; border: none; cursor: pointer; font-size: 1.5rem; color: #cfd8e3; padding: 2px; }
+.csat-star.on, .csat-stars .on { color: #f5a623; }
+.csat-stars { display: inline-flex; gap: 2px; color: #cfd8e3; font-size: 1.1rem; }
+.csat textarea { width: 100%; }
+.csat-note { color: #6b7280; }
+.csat-stars svg, .view-field .csat-stars svg { color: #cfd8e3; }
+.csat-stars svg.on, .view-field .csat-stars svg.on { color: #f5a623; }

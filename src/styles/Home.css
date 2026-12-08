@@ -83,13 +83,13 @@
 .stat-icon-purple { background: linear-gradient(135deg, #9b7bd6 0%, #6f42c1 100%); box-shadow: 0 6px 16px rgba(111, 66, 193, 0.4); }
 .stat-icon-yellow { background: linear-gradient(135deg, #ffd75e 0%, #e6ac00 100%); box-shadow: 0 6px 16px rgba(230, 172, 0, 0.4); }
 
-.stat-content { flex: 1; }
+.stat-content { flex: 1; min-height: 5.5rem; }
 
-.stat-content h3 {
+.stat-content h2 {
   margin: 0 0 0.5rem 0;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #888;
+  color: #5f5f5f;
   text-transform: uppercase;
   letter-spacing: 0.8px;
 }
@@ -103,6 +103,7 @@
 
 .stat-change {
   display: inline-block;
+  min-height: 1.25em; /* reserva el espacio para que la tarjeta no cambie de tamaño al llegar los datos */
   color: #27ae60;
   font-size: 0.85rem;
   font-weight: 500;

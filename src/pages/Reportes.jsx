@@ -41,6 +41,20 @@ const defaultData = {
   por_mes: {},
 };
 
+// Completa la respuesta del servidor con valores por defecto para que una respuesta
+// incompleta o con otra forma no deje la pantalla en blanco.
+const normalizarDatos = (crudo) => {
+  if (!crudo || typeof crudo !== 'object') return null;
+  const objeto = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  return {
+    kpis: { ...defaultData.kpis, ...objeto(crudo.kpis) },
+    por_estado: { ...defaultData.por_estado, ...objeto(crudo.por_estado) },
+    por_prioridad: { ...defaultData.por_prioridad, ...objeto(crudo.por_prioridad) },
+    por_categoria: objeto(crudo.por_categoria),
+    por_mes: objeto(crudo.por_mes),
+  };
+};
+
 export default function Reportes() {
   const [rango, setRango] = useState('mes');
   const [datos, setDatos] = useState(defaultData);
@@ -109,7 +123,13 @@ export default function Reportes() {
       setLoading(true);
       setError(null);
       const response = await api.get(`/reportes?rango=${rango}`);
-      setDatos(response.data.data ?? defaultData);
+      const normalizados = normalizarDatos(response.data?.data);
+      if (normalizados) {
+        setDatos(normalizados);
+      } else {
+        setDatos(defaultData);
+        setError('El servidor devolvió datos de reporte que no se pueden mostrar.');
+      }
     } catch (err) {
       setError('No se pudieron cargar los datos del reporte.');
     } finally {

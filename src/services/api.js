@@ -54,11 +54,17 @@ api.interceptors.response.use(
     updateLoading();
 
     if (error.response?.status === 401) {
+      const habiaSesion = !!(localStorage.getItem('token') || sessionStorage.getItem('token'));
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
-      if (window.location.pathname !== '/login') {
+      // Solo se avisa si el usuario tenía una sesión abierta (no en un intento de login fallido)
+      if (habiaSesion) {
+        sessionStorage.setItem('sesion_vencida', '1');
+      }
+      const enPublica = ['/login', '/registro', '/descargas'].includes(window.location.pathname);
+      if (!enPublica) {
         window.location.href = '/login';
       }
     }

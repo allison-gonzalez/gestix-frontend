@@ -16,6 +16,12 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  // Si la sesión venció (el servidor respondió 401), se muestra un aviso una sola vez
+  const [sesionVencida] = useState(() => {
+    const vencida = sessionStorage.getItem('sesion_vencida') === '1';
+    sessionStorage.removeItem('sesion_vencida');
+    return vencida;
+  });
 
   // Forgot password state
   const [showForgotModal, setShowForgotModal] = useState(false);
@@ -36,19 +42,8 @@ export default function Login() {
       });
 
       if (response.data.success) {
-        console.log('Login response:', response.data.user);
-        console.log('must_change_password:', response.data.user.must_change_password);
         login(response.data.access_token, response.data.user, rememberMe);
-        console.log('After login() called');
-        if (response.data.user.must_change_password) {
-          console.log('Redirigiendo a /perfil (must_change_password = true)');
-          console.log('navigate("/perfil") será llamado ahora...');
-          navigate('/perfil');
-          console.log('navigate("/perfil") fue llamado');
-        } else {
-          console.log('Redirigiendo a /home (must_change_password = false)');
-          navigate('/home');
-        }
+        navigate(response.data.user.must_change_password ? '/perfil' : '/home');
       }
     } catch (err) {
       const errorMessage = err.response?.data?.message || 'Error en la autenticación';
@@ -163,6 +158,11 @@ export default function Login() {
             </div>
 
             <form onSubmit={handleSubmit} className="login-form">
+              {sesionVencida && !error && (
+                <div className="session-expired-message" role="status">
+                  Tu sesión venció. Inicia sesión de nuevo para continuar.
+                </div>
+              )}
               {error && <div className="error-message">{error}</div>}
 
               <div className="form-group">
@@ -235,6 +235,25 @@ export default function Login() {
                 ¿Olvidaste tu contraseña?{' '}
                 <a href="#recuperar" className="recovery-link" onClick={handleForgotOpen}>
                   Recuperar
+                </a>
+              </p>
+              <p>
+                ¿No tienes cuenta?{' '}
+                <a
+                  href="/registro"
+                  className="recovery-link"
+                  onClick={(e) => { e.preventDefault(); navigate('/registro'); }}
+                >
+                  Crear cuenta
+                </a>
+              </p>
+              <p>
+                <a
+                  href="/descargas"
+                  className="recovery-link"
+                  onClick={(e) => { e.preventDefault(); navigate('/descargas'); }}
+                >
+                  Descargar las apps y el videojuego
                 </a>
               </p>
             </div>

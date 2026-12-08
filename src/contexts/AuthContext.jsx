@@ -1,36 +1,37 @@
-import { createContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useState, useCallback } from 'react';
 import { cacheClear } from '../utils/localCache';
 
 export const AuthContext = createContext();
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+function borrarSesionGuardada() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  sessionStorage.removeItem('token');
+  sessionStorage.removeItem('user');
+}
 
-  // Cargar usuario y token desde localStorage o sessionStorage al montar
-  useEffect(() => {
-    const storedToken =
-      localStorage.getItem('token') || sessionStorage.getItem('token');
-    const storedUser =
-      localStorage.getItem('user') || sessionStorage.getItem('user');
-
-    if (storedToken && storedUser) {
-      try {
-        setToken(storedToken);
-        setUser(JSON.parse(storedUser));
-        setIsAuthenticated(true);
-      } catch (err) {
-        console.error('Error loading auth data:', err);
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        sessionStorage.removeItem('token');
-        sessionStorage.removeItem('user');
-      }
+// Lee la sesión guardada al abrir la aplicación (localStorage si marcó "Recuérdame", si no sessionStorage)
+function leerSesionGuardada() {
+  const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+  const guardado = localStorage.getItem('user') || sessionStorage.getItem('user');
+  if (token && guardado) {
+    try {
+      return { token, user: JSON.parse(guardado) };
+    } catch (err) {
+      console.error('Error loading auth data:', err);
+      borrarSesionGuardada();
     }
-    setIsLoading(false);
-  }, []);
+  }
+  return { token: null, user: null };
+}
+
+export function AuthProvider({ children }) {
+  const [inicial] = useState(leerSesionGuardada);
+  const [user, setUser] = useState(inicial.user);
+  const [token, setToken] = useState(inicial.token);
+  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(inicial.token && inicial.user));
+  // La sesión se lee de forma inmediata al abrir, así que ya no hay una carga pendiente
+  const isLoading = false;
 
   const login = useCallback((newToken, userData, rememberMe = false) => {
     setToken(newToken);
@@ -45,10 +46,7 @@ export function AuthProvider({ children }) {
     setToken(null);
     setUser(null);
     setIsAuthenticated(false);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('user');
+    borrarSesionGuardada();
     cacheClear(); // no dejar datos de la sesión guardados en el navegador
   }, []);
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, createContext, useContext } from 'react';
+import React, { useState, createContext, useContext } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   FaHome,
@@ -30,17 +30,12 @@ export function SidebarProvider({ children }) {
 function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState(null);
+  const [user] = useState({
+    name: 'USUARIO DEMO',
+    initials: 'UD',
+    email: 'user@gestix.com',
+  });
   const { collapsed, setCollapsed } = useSidebarState();
-
-  useEffect(() => {
-    const currentUser = {
-      name: 'USUARIO DEMO',
-      initials: 'UD',
-      email: 'user@gestix.com',
-    };
-    setUser(currentUser);
-  }, []);
 
   const menuItems = [
     { path: '/', label: 'Dashboard', icon: FaHome },

@@ -2,12 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { FaPaperPlane, FaBuilding, FaUser, FaTimes, FaTicketAlt, FaEye, FaClock } from 'react-icons/fa';
 import TicketList from '../components/TicketList';
+import Satisfaccion from '../components/Satisfaccion';
 import { ticketService, comentarioService, categoriaService, departamentoService, usuarioService, archivoService, STORAGE_BASE_URL } from '../services';
 import { useAuth } from '../hooks/useAuth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { cacheGet, cacheSet } from '../utils/localCache';
 import { agregarPendiente, enviarPendientes, getPendientes, onPendientesChange, quitarPendiente } from '../utils/ticketQueue';
 import { guardarBorrador, leerBorrador, borrarBorrador } from '../utils/borradorDB';
+import { calcularSla } from '../utils/sla';
+import { RESPUESTAS_RAPIDAS } from '../data/respuestasRapidas';
 import '../styles/Tickets.css';
 import '../styles/Pwa.css';
 
@@ -34,6 +37,7 @@ export default function Tickets() {
     prioridad: 'media',
     departamento_id: '',
     categoria_id: '',
+    etiquetas: '',
     archivo: null,
   });
   const [submitting, setSubmitting] = useState(false);
@@ -305,16 +309,16 @@ export default function Tickets() {
     setSubmitting(true);
 
     // Sin conexión: el ticket se guarda en este dispositivo (localStorage) y se envía después.
-    const guardarSinConexion = () => {
-      agregarPendiente({
+    const guardarSinConexion = async () => {
+      await agregarPendiente({
         titulo: formData.titulo,
         descripcion: formData.descripcion,
         prioridad: formData.prioridad,
         departamento_id: formData.departamento_id,
         categoria_id: formData.categoria_id,
         usuario_autor_id: authUser?.id,
-        archivoNombre: formData.archivo?.name || null, // el archivo no se puede guardar sin conexión
-      });
+        etiquetas: formData.etiquetas,
+      }, formData.archivo); // el adjunto se guarda en IndexedDB y viaja con el ticket
       if (claveBorrador) borrarBorrador(claveBorrador);
       setShowCreateModal(false);
       setFormData({
@@ -323,12 +327,13 @@ export default function Tickets() {
         prioridad: 'media',
         departamento_id: '',
         categoria_id: '',
+        etiquetas: '',
         archivo: null,
       });
     };
 
     if (!navigator.onLine) {
-      guardarSinConexion();
+      await guardarSinConexion();
       setSubmitting(false);
       return;
     }
@@ -345,6 +350,9 @@ export default function Tickets() {
       if (formData.departamento_id) {
         data.append('departamento_id', formData.departamento_id);
       }
+      if (formData.etiquetas.trim()) {
+        data.append('etiquetas', formData.etiquetas);
+      }
       if (formData.archivo) {
         data.append('archivo', formData.archivo);
       }
@@ -358,12 +366,13 @@ export default function Tickets() {
         prioridad: 'media',
         departamento_id: '',
         categoria_id: '',
+        etiquetas: '',
         archivo: null,
       });
       fetchTickets();
     } catch (error) {
       if (!error.response) {
-        guardarSinConexion(); // la conexión se cayó justo al enviar
+        await guardarSinConexion(); // la conexión se cayó justo al enviar
       } else {
         console.error('Error creating ticket:', error);
       }
@@ -382,6 +391,7 @@ export default function Tickets() {
         prioridad: updateViewData.prioridad,
         estado: updateViewData.estado,
         categoria_id: updateViewData.categoria_id,
+        etiquetas: updateViewData.etiquetas ?? '',
       });
       // Actualizar ticket seleccionado en estado local
       setSelectedTicket(prev => ({
@@ -390,6 +400,7 @@ export default function Tickets() {
         prioridad: updateViewData.prioridad,
         estado: updateViewData.estado,
         categoria_id: updateViewData.categoria_id,
+        etiquetas: String(updateViewData.etiquetas ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
       }));
       fetchTickets();
     } catch (error) {
@@ -408,6 +419,7 @@ export default function Tickets() {
       prioridad: ticket.prioridad || 'media',
       estado: ticket.estado || 'abierto',
       categoria_id: ticket.categoria_id || null,
+      etiquetas: (ticket.etiquetas || []).join(', '),
     });
     setShowViewModal(true);
     // Recargar datos frescos del ticket (incluye archivos desde el backend)
@@ -454,7 +466,8 @@ export default function Tickets() {
                     <strong>{p.titulo}</strong>
                     <small>
                       Prioridad {p.prioridad} · guardado {new Date(p.creadoEn).toLocaleString()}
-                      {p.archivoNombre ? ` · el adjunto "${p.archivoNombre}" no se guarda sin conexión` : ''}
+                      {p.adjunto ? ` · con adjunto "${p.adjunto.nombre}"` : ''}
+                      {p.adjuntoPerdido ? ' · el adjunto no se pudo guardar en este navegador' : ''}
                     </small>
                     {p.error && <small className="pwa-error">{p.error}</small>}
                   </div>
@@ -601,6 +614,18 @@ export default function Tickets() {
                 </select>
               </div>
               <div className="form-group">
+                <label htmlFor="etiquetas">Etiquetas (opcional, separadas por coma)</label>
+                <input
+                  id="etiquetas"
+                  name="etiquetas"
+                  type="text"
+                  maxLength={120}
+                  placeholder="vpn, impresora, urgente"
+                  value={formData.etiquetas}
+                  onChange={handleInputChange}
+                />
+              </div>
+              <div className="form-group">
                 <label htmlFor="archivo">Archivo de Evidencia (opcional)</label>
                 <input
                   type="file"
@@ -683,6 +708,13 @@ export default function Tickets() {
                     </span>
                   </div>
                   <div className="view-field">
+                    <label>SLA</label>
+                    {(() => {
+                      const sla = calcularSla(selectedTicket);
+                      return <span className={`sla-badge sla-${sla.nivel}`}>{sla.texto}</span>;
+                    })()}
+                  </div>
+                  <div className="view-field">
                     <label>Fecha de Creación</label>
                     <span>{new Date(selectedTicket.fecha_creacion).toLocaleString()}</span>
                   </div>
@@ -704,6 +736,41 @@ export default function Tickets() {
                     <div className="view-field">
                       <label>Fecha Resolución</label>
                       <span>{new Date(selectedTicket.fecha_resolucion).toLocaleString()}</span>
+                    </div>
+                  )}
+                  {Array.isArray(selectedTicket.etiquetas) && selectedTicket.etiquetas.length > 0 && (
+                    <div className="view-field full-width">
+                      <label>Etiquetas</label>
+                      <div className="tag-list">
+                        {selectedTicket.etiquetas.map((t) => <span key={t} className="tag-chip">{t}</span>)}
+                      </div>
+                    </div>
+                  )}
+                  {selectedTicket.estado === 'resuelto' && (
+                    <div className="view-field full-width">
+                      <label>Satisfacción</label>
+                      <Satisfaccion
+                        ticket={selectedTicket}
+                        esAutor={Number(selectedTicket.usuario_autor_id) === Number(authUser?.id)}
+                        onRated={(t) => { setSelectedTicket((prev) => ({ ...prev, ...t })); fetchTickets(); }}
+                      />
+                    </div>
+                  )}
+                  {Array.isArray(selectedTicket.historial) && selectedTicket.historial.length > 0 && (
+                    <div className="view-field full-width">
+                      <label>Historial</label>
+                      <ol className="ticket-historial">
+                        {[...selectedTicket.historial].reverse().map((h, i) => (
+                          <li key={`${h.fecha}-${i}`}>
+                            <span className="historial-detalle">{h.detalle}</span>
+                            <small>
+                              {new Date(h.fecha).toLocaleString()}
+                              {' · '}
+                              {usuarios.find((u) => Number(u.id) === Number(h.usuario_id))?.nombre ?? 'Sistema'}
+                            </small>
+                          </li>
+                        ))}
+                      </ol>
                     </div>
                   )}
                   {(ticketArchivos.length > 0 || selectedTicket.archivo_path) && (
@@ -749,6 +816,16 @@ export default function Tickets() {
                             ))
                           }
                         </select>
+                      </div>
+                      <div className="form-group">
+                        <label htmlFor="update-etiquetas">Etiquetas (separadas por coma)</label>
+                        <input
+                          id="update-etiquetas"
+                          type="text"
+                          maxLength={120}
+                          value={updateViewData.etiquetas ?? ''}
+                          onChange={(e) => setUpdateViewData(prev => ({ ...prev, etiquetas: e.target.value }))}
+                        />
                       </div>
                       <div className="form-group">
                         <label htmlFor="priority">Prioridad</label>
@@ -842,6 +919,19 @@ export default function Tickets() {
                   <form className="comment-form" onSubmit={handleSubmitComment}>
                     <div className="form-group">
                       <label htmlFor="comentario">Agregar comentario</label>
+                      <div className="quick-replies" role="group" aria-label="Respuestas rápidas">
+                        {RESPUESTAS_RAPIDAS.map((r) => (
+                          <button
+                            type="button"
+                            key={r.titulo}
+                            className="quick-reply-btn"
+                            onClick={() => setCommentText((t) => (t ? `${t}
+${r.texto}` : r.texto))}
+                          >
+                            {r.titulo}
+                          </button>
+                        ))}
+                      </div>
                       <textarea
                         id="comentario"
                         value={commentText}

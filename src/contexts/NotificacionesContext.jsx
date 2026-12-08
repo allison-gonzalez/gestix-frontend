@@ -6,6 +6,7 @@ import React, {
   useState,
   useCallback,
 } from 'react';
+import { mostrarAviso } from '../utils/avisosSistema';
 import { io } from 'socket.io-client';
 import { useAuth } from '../hooks/useAuth';
 import notificacionService from '../services/notificacionService';
@@ -68,7 +69,7 @@ export function NotificacionesProvider({ children }) {
       return;
     }
 
-    cargarNotificaciones();
+    Promise.resolve().then(cargarNotificaciones);
 
     const socket = io(import.meta.env.VITE_SOCKET_URL || 'http://localhost:8000');
     socketRef.current = socket;
@@ -84,6 +85,7 @@ export function NotificacionesProvider({ children }) {
         return [notif, ...prev];
       });
       setNoLeidas((prev) => prev + 1);
+      mostrarAviso({ titulo: notif.titulo, mensaje: notif.mensaje, ticketId: notif.ticket_id });
     });
 
     return () => {
